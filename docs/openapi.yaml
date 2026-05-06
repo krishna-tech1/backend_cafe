@@ -1,0 +1,1188 @@
+openapi: 3.0.3
+info:
+  title: LCDP Restaurant API
+  version: 1.0.0
+  description: REST API for restaurant operations (users, tables, menu, inventory, orders, billing).
+servers:
+  - url: http://localhost:8080
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+    LoginResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [sent, otp_unavailable]
+    VerifyRequest:
+      type: object
+      required: [phone, otp]
+      properties:
+        phone:
+          type: string
+        otp:
+          type: string
+    VerifyResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        session_expires_at:
+          type: string
+          format: date-time
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        role:
+          type: string
+          enum: [waiter, manager, admin]
+        phone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    UserRequest:
+      type: object
+      required: [name, role, phone]
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [waiter, manager, admin]
+        phone:
+          type: string
+    DiningTable:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        number:
+          type: integer
+          format: int32
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DiningTableRequest:
+      type: object
+      required: [number, status]
+      properties:
+        number:
+          type: integer
+          format: int32
+        status:
+          type: string
+    DiningTableStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        price:
+          type: number
+        is_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MenuItemRequest:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        is_available:
+          type: boolean
+    MenuItemUpdateRequest:
+      type: object
+      required: [name, price, is_available]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        is_available:
+          type: boolean
+    Vendor:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    VendorRequest:
+      type: object
+      required: [name, address, email, phone]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+    InventoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        vendor_id:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    InventoryItemView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        vendor:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    InventoryItemRequest:
+      type: object
+      required: [name, quantity, unit, vendor_id]
+      properties:
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        vendor_id:
+          type: integer
+          format: int64
+    Bill:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        vendor_id:
+          type: integer
+          format: int64
+        txn_id:
+          type: string
+        amount:
+          type: number
+        due_date:
+          type: string
+          format: date
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BillView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        vendor:
+          type: string
+        txn_id:
+          type: string
+        amount:
+          type: number
+        due_date:
+          type: string
+          format: date
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BillRequest:
+      type: object
+      required: [vendor_id, txn_id, amount, due_date, status]
+      properties:
+        vendor_id:
+          type: integer
+          format: int64
+        txn_id:
+          type: string
+        amount:
+          type: number
+        due_date:
+          type: string
+          format: date
+        status:
+          type: string
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        menu_item_id:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+        table_id:
+          type: integer
+          format: int64
+        ordered_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OrderView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        menu_item:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        table_number:
+          type: integer
+          format: int32
+        ordered_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OrderRequest:
+      type: object
+      required: [menu_item_id, quantity, table_id]
+      properties:
+        menu_item_id:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+        table_id:
+          type: integer
+          format: int64
+        ordered_at:
+          type: string
+          format: date-time
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        menu_item_id:
+          type: integer
+          format: int64
+        inventory_item_id:
+          type: integer
+          format: int64
+        quantity:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    IngredientView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        menu_item:
+          type: string
+        inventory_item:
+          type: string
+        quantity:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    IngredientRequest:
+      type: object
+      required: [menu_item_id, inventory_item_id, quantity]
+      properties:
+        menu_item_id:
+          type: integer
+          format: int64
+        inventory_item_id:
+          type: integer
+          format: int64
+        quantity:
+          type: number
+paths:
+  /login:
+    get:
+      summary: Request OTP
+      parameters:
+        - in: query
+          name: phone
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: role
+          required: true
+          schema:
+            type: string
+            enum: [waiter, manager, admin]
+      responses:
+        '200':
+          description: OTP sent (or unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /login/verify:
+    post:
+      summary: Verify OTP and create session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResponse'
+        '401':
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /users:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List users
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+  /users/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /dining-tables:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List dining tables
+      responses:
+        '200':
+          description: Tables
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DiningTable'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create dining table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiningTableRequest'
+      responses:
+        '201':
+          description: Table created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+  /dining-tables/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get dining table
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update dining table
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiningTableRequest'
+      responses:
+        '200':
+          description: Table updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete dining table
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /dining-tables/{id}/status:
+    patch:
+      security:
+        - sessionCookie: []
+      summary: Update dining table status and adjust inventory
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiningTableStatusRequest'
+      responses:
+        '200':
+          description: Dining table updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiningTable'
+  /menu-items:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List menu items
+      responses:
+        '200':
+          description: Menu items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItem'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create menu item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemRequest'
+      responses:
+        '201':
+          description: Menu item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+  /menu-items/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get menu item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Menu item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update menu item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuItemUpdateRequest'
+      responses:
+        '200':
+          description: Menu item updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete menu item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /vendors:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List vendors
+      responses:
+        '200':
+          description: Vendors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Vendor'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create vendor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorRequest'
+      responses:
+        '201':
+          description: Vendor created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vendor'
+  /vendors/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get vendor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Vendor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vendor'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update vendor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorRequest'
+      responses:
+        '200':
+          description: Vendor updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vendor'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete vendor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /inventory-items:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List inventory items
+      responses:
+        '200':
+          description: Inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryItemView'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create inventory item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryItemRequest'
+      responses:
+        '201':
+          description: Inventory item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryItem'
+  /inventory-items/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get inventory item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Inventory item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryItemView'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update inventory item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryItemRequest'
+      responses:
+        '200':
+          description: Inventory item updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryItem'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete inventory item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /bills:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List bills
+      responses:
+        '200':
+          description: Bills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BillView'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create bill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillRequest'
+      responses:
+        '201':
+          description: Bill created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+  /bills/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get bill
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Bill
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillView'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update bill
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillRequest'
+      responses:
+        '200':
+          description: Bill updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete bill
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /orders:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List orders
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderView'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  /orders/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderView'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '200':
+          description: Order updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
+  /ingredients:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List ingredients
+      responses:
+        '200':
+          description: Ingredients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IngredientView'
+    post:
+      security:
+        - sessionCookie: []
+      summary: Create ingredient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientRequest'
+      responses:
+        '201':
+          description: Ingredient created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+  /ingredients/{id}:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get ingredient
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Ingredient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientView'
+    put:
+      security:
+        - sessionCookie: []
+      summary: Update ingredient
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientRequest'
+      responses:
+        '200':
+          description: Ingredient updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+    delete:
+      security:
+        - sessionCookie: []
+      summary: Delete ingredient
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Deleted
