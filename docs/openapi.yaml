@@ -595,30 +595,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DiningTable'
-    put:
-      security:
-        - sessionCookie: []
-      summary: Update dining table
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-            format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DiningTableRequest'
-      responses:
-        '200':
-          description: Table updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DiningTable'
     delete:
       security:
         - sessionCookie: []
@@ -1060,30 +1036,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderView'
-    put:
-      security:
-        - sessionCookie: []
-      summary: Update order
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-            format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderRequest'
-      responses:
-        '200':
-          description: Order updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
     delete:
       security:
         - sessionCookie: []
