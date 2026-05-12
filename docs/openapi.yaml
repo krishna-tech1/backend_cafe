@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: REST API for restaurant operations (users, tables, menu, inventory, orders, billing).
 servers:
-  - url: http://localhost:8080
+  - url: https://lcdp-server-production.up.railway.app
+    description: Demo production server
 components:
   securitySchemes:
     sessionCookie:
