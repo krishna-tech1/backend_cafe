@@ -25,3 +25,9 @@ RETURNING *;
 -- name: DeleteBill :exec
 DELETE FROM bills
 WHERE id = $1;
+
+-- name: GetOverdueBills :many
+SELECT b.id, v.name, b.amount, b.due_date 
+FROM bills b 
+JOIN vendors v ON b.vendor_id = v.id 
+WHERE b.status = 'pending' AND b.due_date < CURRENT_DATE;

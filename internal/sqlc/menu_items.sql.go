@@ -10,25 +10,32 @@ import (
 )
 
 const createMenuItem = `-- name: CreateMenuItem :one
-INSERT INTO menu_items (name, price, is_available)
-VALUES ($1, $2, $3)
-RETURNING id, name, price, is_available, created_at, updated_at
+INSERT INTO menu_items (name, price, is_available, category)
+VALUES ($1, $2, $3, $4)
+RETURNING id, name, price, is_available, category, created_at, updated_at
 `
 
 type CreateMenuItemParams struct {
 	Name        string  `json:"name"`
 	Price       float64 `json:"price"`
 	IsAvailable bool    `json:"is_available"`
+	Category    string  `json:"category"`
 }
 
 func (q *Queries) CreateMenuItem(ctx context.Context, arg CreateMenuItemParams) (MenuItem, error) {
-	row := q.db.QueryRow(ctx, createMenuItem, arg.Name, arg.Price, arg.IsAvailable)
+	row := q.db.QueryRow(ctx, createMenuItem,
+		arg.Name,
+		arg.Price,
+		arg.IsAvailable,
+		arg.Category,
+	)
 	var i MenuItem
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Price,
 		&i.IsAvailable,
+		&i.Category,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -46,7 +53,7 @@ func (q *Queries) DeleteMenuItem(ctx context.Context, id int64) error {
 }
 
 const getMenuItem = `-- name: GetMenuItem :one
-SELECT id, name, price, is_available, created_at, updated_at FROM menu_items
+SELECT id, name, price, is_available, category, created_at, updated_at FROM menu_items
 WHERE id = $1
 `
 
@@ -58,6 +65,7 @@ func (q *Queries) GetMenuItem(ctx context.Context, id int64) (MenuItem, error) {
 		&i.Name,
 		&i.Price,
 		&i.IsAvailable,
+		&i.Category,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -65,7 +73,7 @@ func (q *Queries) GetMenuItem(ctx context.Context, id int64) (MenuItem, error) {
 }
 
 const listMenuItems = `-- name: ListMenuItems :many
-SELECT id, name, price, is_available, created_at, updated_at FROM menu_items
+SELECT id, name, price, is_available, category, created_at, updated_at FROM menu_items
 ORDER BY id
 `
 
@@ -83,6 +91,7 @@ func (q *Queries) ListMenuItems(ctx context.Context) ([]MenuItem, error) {
 			&i.Name,
 			&i.Price,
 			&i.IsAvailable,
+			&i.Category,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -101,9 +110,10 @@ UPDATE menu_items
 SET name = $2,
     price = $3,
     is_available = $4,
+    category = $5,
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, price, is_available, created_at, updated_at
+RETURNING id, name, price, is_available, category, created_at, updated_at
 `
 
 type UpdateMenuItemParams struct {
@@ -111,6 +121,7 @@ type UpdateMenuItemParams struct {
 	Name        string  `json:"name"`
 	Price       float64 `json:"price"`
 	IsAvailable bool    `json:"is_available"`
+	Category    string  `json:"category"`
 }
 
 func (q *Queries) UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) (MenuItem, error) {
@@ -119,6 +130,7 @@ func (q *Queries) UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) 
 		arg.Name,
 		arg.Price,
 		arg.IsAvailable,
+		arg.Category,
 	)
 	var i MenuItem
 	err := row.Scan(
@@ -126,6 +138,7 @@ func (q *Queries) UpdateMenuItem(ctx context.Context, arg UpdateMenuItemParams) 
 		&i.Name,
 		&i.Price,
 		&i.IsAvailable,
+		&i.Category,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

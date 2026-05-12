@@ -59,6 +59,7 @@ type TableStatus string
 const (
 	TableStatusAvailable TableStatus = "available"
 	TableStatusOrdered   TableStatus = "ordered"
+	TableStatusPreparing TableStatus = "preparing"
 	TableStatusEating    TableStatus = "eating"
 )
 
@@ -173,6 +174,8 @@ type InventoryItem struct {
 	Name      string             `json:"name"`
 	Quantity  float64            `json:"quantity"`
 	Unit      string             `json:"unit"`
+	Category  string             `json:"category"`
+	MinStock  float64            `json:"min_stock"`
 	VendorID  int64              `json:"vendor_id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
@@ -183,6 +186,7 @@ type MenuItem struct {
 	Name        string             `json:"name"`
 	Price       float64            `json:"price"`
 	IsAvailable bool               `json:"is_available"`
+	Category    string             `json:"category"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }

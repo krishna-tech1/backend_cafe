@@ -26,6 +26,7 @@ CREATE TABLE menu_items (
   name TEXT NOT NULL UNIQUE,
   price NUMERIC(12, 2) NOT NULL,
   is_available BOOLEAN NOT NULL DEFAULT true,
+  category TEXT NOT NULL DEFAULT 'mains',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -45,6 +46,8 @@ CREATE TABLE inventory_items (
   name TEXT NOT NULL UNIQUE,
   quantity NUMERIC(12, 3) NOT NULL,
   unit TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Pantry',
+  min_stock NUMERIC(12, 3) NOT NULL DEFAULT 10.0,
   vendor_id BIGINT NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()

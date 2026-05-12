@@ -13,7 +13,10 @@ type menuItemRequest struct {
 	Name        string  `json:"name"`
 	Price       float64 `json:"price"`
 	IsAvailable *bool   `json:"is_available"`
+	Category    *string `json:"category"`
 }
+
+const defaultMenuCategory = "mains"
 
 func (h *Handler) CreateMenuItem(c *fiber.Ctx) error {
 	var req menuItemRequest
@@ -26,6 +29,14 @@ func (h *Handler) CreateMenuItem(c *fiber.Ctx) error {
 		return writeError(c, fiber.StatusBadRequest, "missing_fields", "name and price are required")
 	}
 
+	category := ""
+	if req.Category != nil {
+		category = strings.TrimSpace(*req.Category)
+	}
+	if category == "" {
+		category = defaultMenuCategory
+	}
+
 	isAvailable := true
 	if req.IsAvailable != nil {
 		isAvailable = *req.IsAvailable
@@ -35,6 +46,7 @@ func (h *Handler) CreateMenuItem(c *fiber.Ctx) error {
 		Name:        req.Name,
 		Price:       req.Price,
 		IsAvailable: isAvailable,
+		Category:    category,
 	})
 	if err != nil {
 		return handleDBError(c, err)
@@ -85,11 +97,28 @@ func (h *Handler) UpdateMenuItem(c *fiber.Ctx) error {
 		return writeError(c, fiber.StatusBadRequest, "missing_fields", "is_available is required")
 	}
 
-	item, err := h.DB.UpdateMenuItem(context.Background(), db.UpdateMenuItemParams{
+	ctx := context.Background()
+	category := ""
+	if req.Category != nil {
+		category = strings.TrimSpace(*req.Category)
+	}
+	if category == "" {
+		existing, err := h.DB.GetMenuItem(ctx, id)
+		if err != nil {
+			return handleDBError(c, err)
+		}
+		category = existing.Category
+	}
+	if category == "" {
+		category = defaultMenuCategory
+	}
+
+	item, err := h.DB.UpdateMenuItem(ctx, db.UpdateMenuItemParams{
 		ID:          id,
 		Name:        req.Name,
 		Price:       req.Price,
 		IsAvailable: *req.IsAvailable,
+		Category:    category,
 	})
 	if err != nil {
 		return handleDBError(c, err)

@@ -11,5 +11,7 @@ DROP TABLE IF EXISTS menu_items;
 DROP TABLE IF EXISTS dining_tables;
 DROP TABLE IF EXISTS users;
 DROP TYPE IF EXISTS user_role;
+DROP TYPE IF EXISTS table_status;
+DROP TYPE IF EXISTS bill_status;
 
 COMMIT;

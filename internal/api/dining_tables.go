@@ -193,6 +193,8 @@ func (h *Handler) PatchDiningTableStatus(c *fiber.Ctx) error {
 				Name:     item.Name,
 				Quantity: qtyByID[id],
 				Unit:     item.Unit,
+				Category: item.Category,
+				MinStock: item.MinStock,
 				VendorID: item.VendorID,
 			})
 			if err != nil {

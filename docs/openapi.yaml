@@ -118,6 +118,8 @@ components:
           type: number
         is_available:
           type: boolean
+        category:
+          type: string
         created_at:
           type: string
           format: date-time
@@ -134,6 +136,8 @@ components:
           type: number
         is_available:
           type: boolean
+        category:
+          type: string
     MenuItemUpdateRequest:
       type: object
       required: [name, price, is_available]
@@ -144,6 +148,8 @@ components:
           type: number
         is_available:
           type: boolean
+        category:
+          type: string
     Vendor:
       type: object
       properties:
@@ -188,6 +194,10 @@ components:
           type: number
         unit:
           type: string
+        category:
+          type: string
+        min_stock:
+          type: number
         vendor_id:
           type: integer
           format: int64
@@ -209,6 +219,10 @@ components:
           type: number
         unit:
           type: string
+        category:
+          type: string
+        min_stock:
+          type: number
         vendor:
           type: string
         created_at:
@@ -227,9 +241,31 @@ components:
           type: number
         unit:
           type: string
+        category:
+          type: string
+        min_stock:
+          type: number
         vendor_id:
           type: integer
           format: int64
+    Alert:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+        read:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
     Bill:
       type: object
       properties:
@@ -898,6 +934,20 @@ paths:
       responses:
         '204':
           description: Deleted
+  /alerts:
+    get:
+      security:
+        - sessionCookie: []
+      summary: List alerts
+      responses:
+        '200':
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
   /bills:
     get:
       security:

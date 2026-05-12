@@ -10,10 +10,12 @@ import (
 )
 
 type inventoryItemRequest struct {
-	Name     string  `json:"name"`
-	Quantity float64 `json:"quantity"`
-	Unit     string  `json:"unit"`
-	VendorID int64   `json:"vendor_id"`
+	Name     string   `json:"name"`
+	Quantity float64  `json:"quantity"`
+	Unit     string   `json:"unit"`
+	VendorID int64    `json:"vendor_id"`
+	Category *string  `json:"category"`
+	MinStock *float64 `json:"min_stock"`
 }
 
 type inventoryItemView struct {
@@ -21,10 +23,15 @@ type inventoryItemView struct {
 	Name      string  `json:"name"`
 	Quantity  float64 `json:"quantity"`
 	Unit      string  `json:"unit"`
+	Category  string  `json:"category"`
+	MinStock  float64 `json:"min_stock"`
 	Vendor    string  `json:"vendor"`
 	CreatedAt string  `json:"created_at"`
 	UpdatedAt string  `json:"updated_at"`
 }
+
+const defaultInventoryCategory = "Pantry"
+const defaultInventoryMinStock = 10.0
 
 func (h *Handler) CreateInventoryItem(c *fiber.Ctx) error {
 	var req inventoryItemRequest
@@ -38,10 +45,28 @@ func (h *Handler) CreateInventoryItem(c *fiber.Ctx) error {
 		return writeError(c, fiber.StatusBadRequest, "missing_fields", "name, quantity, unit, and vendor_id are required")
 	}
 
+	category := ""
+	if req.Category != nil {
+		category = strings.TrimSpace(*req.Category)
+	}
+	if category == "" {
+		category = defaultInventoryCategory
+	}
+
+	minStock := defaultInventoryMinStock
+	if req.MinStock != nil {
+		minStock = *req.MinStock
+	}
+	if minStock < 0 {
+		return writeError(c, fiber.StatusBadRequest, "invalid_min_stock", "min_stock must be 0 or greater")
+	}
+
 	item, err := h.DB.CreateInventoryItem(context.Background(), db.CreateInventoryItemParams{
 		Name:     req.Name,
 		Quantity: req.Quantity,
 		Unit:     req.Unit,
+		Category: category,
+		MinStock: minStock,
 		VendorID: req.VendorID,
 	})
 	if err != nil {
@@ -75,6 +100,8 @@ func (h *Handler) ListInventoryItems(c *fiber.Ctx) error {
 			Name:      item.Name,
 			Quantity:  item.Quantity,
 			Unit:      item.Unit,
+			Category:  item.Category,
+			MinStock:  item.MinStock,
 			Vendor:    vendorNames[item.VendorID],
 			CreatedAt: formatTime(item.CreatedAt),
 			UpdatedAt: formatTime(item.UpdatedAt),
@@ -106,6 +133,8 @@ func (h *Handler) GetInventoryItem(c *fiber.Ctx) error {
 		Name:      item.Name,
 		Quantity:  item.Quantity,
 		Unit:      item.Unit,
+		Category:  item.Category,
+		MinStock:  item.MinStock,
 		Vendor:    vendor.Name,
 		CreatedAt: formatTime(item.CreatedAt),
 		UpdatedAt: formatTime(item.UpdatedAt),
@@ -131,11 +160,42 @@ func (h *Handler) UpdateInventoryItem(c *fiber.Ctx) error {
 		return writeError(c, fiber.StatusBadRequest, "missing_fields", "name, quantity, unit, and vendor_id are required")
 	}
 
-	item, err := h.DB.UpdateInventoryItem(context.Background(), db.UpdateInventoryItemParams{
+	ctx := context.Background()
+	category := ""
+	if req.Category != nil {
+		category = strings.TrimSpace(*req.Category)
+	}
+	minStock := defaultInventoryMinStock
+	if req.MinStock != nil {
+		minStock = *req.MinStock
+	}
+	if minStock < 0 {
+		return writeError(c, fiber.StatusBadRequest, "invalid_min_stock", "min_stock must be 0 or greater")
+	}
+
+	if category == "" || req.MinStock == nil {
+		existing, err := h.DB.GetInventoryItem(ctx, id)
+		if err != nil {
+			return handleDBError(c, err)
+		}
+		if category == "" {
+			category = existing.Category
+		}
+		if category == "" {
+			category = defaultInventoryCategory
+		}
+		if req.MinStock == nil {
+			minStock = existing.MinStock
+		}
+	}
+
+	item, err := h.DB.UpdateInventoryItem(ctx, db.UpdateInventoryItemParams{
 		ID:       id,
 		Name:     req.Name,
 		Quantity: req.Quantity,
 		Unit:     req.Unit,
+		Category: category,
+		MinStock: minStock,
 		VendorID: req.VendorID,
 	})
 	if err != nil {

@@ -10,15 +10,17 @@ import (
 )
 
 const createInventoryItem = `-- name: CreateInventoryItem :one
-INSERT INTO inventory_items (name, quantity, unit, vendor_id)
-VALUES ($1, $2, $3, $4)
-RETURNING id, name, quantity, unit, vendor_id, created_at, updated_at
+INSERT INTO inventory_items (name, quantity, unit, category, min_stock, vendor_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, name, quantity, unit, category, min_stock, vendor_id, created_at, updated_at
 `
 
 type CreateInventoryItemParams struct {
 	Name     string  `json:"name"`
 	Quantity float64 `json:"quantity"`
 	Unit     string  `json:"unit"`
+	Category string  `json:"category"`
+	MinStock float64 `json:"min_stock"`
 	VendorID int64   `json:"vendor_id"`
 }
 
@@ -27,6 +29,8 @@ func (q *Queries) CreateInventoryItem(ctx context.Context, arg CreateInventoryIt
 		arg.Name,
 		arg.Quantity,
 		arg.Unit,
+		arg.Category,
+		arg.MinStock,
 		arg.VendorID,
 	)
 	var i InventoryItem
@@ -35,6 +39,8 @@ func (q *Queries) CreateInventoryItem(ctx context.Context, arg CreateInventoryIt
 		&i.Name,
 		&i.Quantity,
 		&i.Unit,
+		&i.Category,
+		&i.MinStock,
 		&i.VendorID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -53,7 +59,7 @@ func (q *Queries) DeleteInventoryItem(ctx context.Context, id int64) error {
 }
 
 const getInventoryItem = `-- name: GetInventoryItem :one
-SELECT id, name, quantity, unit, vendor_id, created_at, updated_at FROM inventory_items
+SELECT id, name, quantity, unit, category, min_stock, vendor_id, created_at, updated_at FROM inventory_items
 WHERE id = $1
 `
 
@@ -65,6 +71,8 @@ func (q *Queries) GetInventoryItem(ctx context.Context, id int64) (InventoryItem
 		&i.Name,
 		&i.Quantity,
 		&i.Unit,
+		&i.Category,
+		&i.MinStock,
 		&i.VendorID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -73,7 +81,7 @@ func (q *Queries) GetInventoryItem(ctx context.Context, id int64) (InventoryItem
 }
 
 const listInventoryItems = `-- name: ListInventoryItems :many
-SELECT id, name, quantity, unit, vendor_id, created_at, updated_at FROM inventory_items
+SELECT id, name, quantity, unit, category, min_stock, vendor_id, created_at, updated_at FROM inventory_items
 ORDER BY id
 `
 
@@ -91,6 +99,8 @@ func (q *Queries) ListInventoryItems(ctx context.Context) ([]InventoryItem, erro
 			&i.Name,
 			&i.Quantity,
 			&i.Unit,
+			&i.Category,
+			&i.MinStock,
 			&i.VendorID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
@@ -110,10 +120,12 @@ UPDATE inventory_items
 SET name = $2,
     quantity = $3,
     unit = $4,
-    vendor_id = $5,
+    category = $5,
+    min_stock = $6,
+    vendor_id = $7,
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, quantity, unit, vendor_id, created_at, updated_at
+RETURNING id, name, quantity, unit, category, min_stock, vendor_id, created_at, updated_at
 `
 
 type UpdateInventoryItemParams struct {
@@ -121,6 +133,8 @@ type UpdateInventoryItemParams struct {
 	Name     string  `json:"name"`
 	Quantity float64 `json:"quantity"`
 	Unit     string  `json:"unit"`
+	Category string  `json:"category"`
+	MinStock float64 `json:"min_stock"`
 	VendorID int64   `json:"vendor_id"`
 }
 
@@ -130,6 +144,8 @@ func (q *Queries) UpdateInventoryItem(ctx context.Context, arg UpdateInventoryIt
 		arg.Name,
 		arg.Quantity,
 		arg.Unit,
+		arg.Category,
+		arg.MinStock,
 		arg.VendorID,
 	)
 	var i InventoryItem
@@ -138,6 +154,8 @@ func (q *Queries) UpdateInventoryItem(ctx context.Context, arg UpdateInventoryIt
 		&i.Name,
 		&i.Quantity,
 		&i.Unit,
+		&i.Category,
+		&i.MinStock,
 		&i.VendorID,
 		&i.CreatedAt,
 		&i.UpdatedAt,

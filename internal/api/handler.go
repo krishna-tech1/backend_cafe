@@ -68,4 +68,11 @@ func (h *Handler) Register(app *fiber.App) {
 	protected.Get("/ingredients/:id", h.GetIngredient)
 	protected.Put("/ingredients/:id", h.UpdateIngredient)
 	protected.Delete("/ingredients/:id", h.DeleteIngredient)
+
+	protected.Get("/alerts", h.ListAlerts)
+
+	protected.Get("/analytics/overview", h.GetAnalyticsOverview)
+	protected.Get("/analytics/revenue", h.GetAnalyticsRevenue)
+	protected.Get("/analytics/sales", h.GetAnalyticsSales)
+	protected.Get("/analytics/inventory", h.GetAnalyticsInventory)
 }

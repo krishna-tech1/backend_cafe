@@ -78,6 +78,45 @@ func (q *Queries) GetBill(ctx context.Context, id int64) (Bill, error) {
 	return i, err
 }
 
+const getOverdueBills = `-- name: GetOverdueBills :many
+SELECT b.id, v.name, b.amount, b.due_date 
+FROM bills b 
+JOIN vendors v ON b.vendor_id = v.id 
+WHERE b.status = 'pending' AND b.due_date < CURRENT_DATE
+`
+
+type GetOverdueBillsRow struct {
+	ID      int64       `json:"id"`
+	Name    string      `json:"name"`
+	Amount  float64     `json:"amount"`
+	DueDate pgtype.Date `json:"due_date"`
+}
+
+func (q *Queries) GetOverdueBills(ctx context.Context) ([]GetOverdueBillsRow, error) {
+	rows, err := q.db.Query(ctx, getOverdueBills)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetOverdueBillsRow
+	for rows.Next() {
+		var i GetOverdueBillsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Amount,
+			&i.DueDate,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBills = `-- name: ListBills :many
 SELECT id, vendor_id, txn_id, amount, due_date, status, created_at, updated_at FROM bills
 ORDER BY id
