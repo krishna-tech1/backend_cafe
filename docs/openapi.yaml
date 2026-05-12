@@ -456,9 +456,6 @@ components:
         rank:
           type: integer
           format: int32
-        growth:
-          type: integer
-          format: int32
     AnalyticsOverviewResponse:
       type: object
       properties:
@@ -471,14 +468,9 @@ components:
           format: int32
         ordersChange:
           type: number
-        avgOrderValue:
+        avgItemsPerOrder:
           type: number
-        avgOrderChange:
-          type: number
-        customersServed:
-          type: integer
-          format: int32
-        customersChange:
+        avgItemsPerOrderChange:
           type: number
         weeklyRevenue:
           type: array
@@ -544,8 +536,6 @@ components:
         totalSales:
           type: integer
           format: int32
-        salesChange:
-          type: number
         todaySalesChange:
           type: number
         topCategory:
@@ -554,19 +544,12 @@ components:
           type: string
         avgItemsPerOrder:
           type: number
-        avgItemsChange:
-          type: number
         todayAvgItemsPerOrderChange:
           type: number
         categories:
           type: array
           items:
             $ref: '#/components/schemas/SalesCategory'
-        peakHours:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
         topItems:
           type: array
           items:
@@ -598,20 +581,15 @@ components:
           format: int32
         inventoryValue:
           type: number
-        stockHealth:
-          type: integer
-          format: int32
         healthChange:
           type: integer
           format: int32
         stockoutsThisWeek:
           type: integer
           format: int32
-        stockoutsChange:
+        inventoryHealth:
           type: integer
           format: int32
-        inventoryHealth:
-          type: string
         items:
           type: array
           items:
