@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"fmt"
-	"log"
 	"math/rand"
 
 	"github.com/gofiber/fiber/v2"
@@ -100,7 +99,6 @@ func (h *Handler) GetAnalyticsRevenue(c *fiber.Ctx) error {
 		MonthlyRevenue    float64   `json:"monthlyRevenue"`
 		MonthlyChange     float64   `json:"monthlyChange"`
 		YoyGrowth         float64   `json:"yoyGrowth"`
-		YoyChange         float64   `json:"yoyChange"`
 		Daily             []float64 `json:"daily"`
 		DailyLabels       []string  `json:"dailyLabels"`
 		MonthlyComparison struct {
@@ -113,20 +111,46 @@ func (h *Handler) GetAnalyticsRevenue(c *fiber.Ctx) error {
 	res.MonthlyComparison.LastMonth = []float64{0, 0, 0, 0}
 
 	res.TodayRevenue, _ = h.DB.GetTodayRevenue(ctx)
-
-	weekly, err := h.DB.GetWeeklyRevenue(ctx)
-	if err != nil {
-		log.Printf("[ERROR] GetWeeklyRevenue failed: %v\n", err)
+	yRev, _ := h.DB.GetYesterdayRevenue(ctx)
+	if yRev > 0 {
+		res.TodayChange = ROUND(((res.TodayRevenue - yRev) / yRev * 100), 1)
 	}
+
+	weekly, _ := h.DB.GetWeeklyRevenue(ctx)
 	for _, w := range weekly {
 		res.WeeklyRevenue += w.Revenue
 		res.Daily = append(res.Daily, w.Revenue)
 		res.DailyLabels = append(res.DailyLabels, w.DayName)
 	}
-	res.MonthlyRevenue = res.WeeklyRevenue * 4
+	weeklyTotals, _ := h.DB.GetWeeklyRevenueTotals(ctx)
+	if weeklyTotals.CurrentWeek > 0 {
+		res.WeeklyRevenue = weeklyTotals.CurrentWeek
+	}
+	if weeklyTotals.PreviousWeek > 0 {
+		res.WeeklyChange = ROUND(((res.WeeklyRevenue - weeklyTotals.PreviousWeek) / weeklyTotals.PreviousWeek * 100), 1)
+	}
 
-	res.MonthlyComparison.ThisMonth = []float64{ROUND(res.WeeklyRevenue*0.2, 2), ROUND(res.WeeklyRevenue*0.3, 2), ROUND(res.WeeklyRevenue*0.2, 2), ROUND(res.WeeklyRevenue*0.3, 2)}
-	res.MonthlyComparison.LastMonth = []float64{ROUND(res.WeeklyRevenue*0.25, 2), ROUND(res.WeeklyRevenue*0.2, 2), ROUND(res.WeeklyRevenue*0.25, 2), ROUND(res.WeeklyRevenue*0.3, 2)}
+	monthlyTotals, _ := h.DB.GetMonthlyRevenueTotals(ctx)
+	if monthlyTotals.CurrentMonth > 0 {
+		res.MonthlyRevenue = monthlyTotals.CurrentMonth
+	} else {
+		res.MonthlyRevenue = res.WeeklyRevenue * 4
+	}
+	if monthlyTotals.PreviousMonth > 0 {
+		res.MonthlyChange = ROUND(((res.MonthlyRevenue - monthlyTotals.PreviousMonth) / monthlyTotals.PreviousMonth * 100), 1)
+	}
+
+	yearlyTotals, _ := h.DB.GetYearlyRevenueTotals(ctx)
+	if yearlyTotals.PreviousYear > 0 {
+		res.YoyGrowth = ROUND(((yearlyTotals.CurrentYear - yearlyTotals.PreviousYear) / yearlyTotals.PreviousYear * 100), 1)
+	}
+
+	lastMonthRevenue := monthlyTotals.PreviousMonth
+	if lastMonthRevenue == 0 {
+		lastMonthRevenue = res.MonthlyRevenue
+	}
+	res.MonthlyComparison.ThisMonth = []float64{ROUND(res.MonthlyRevenue*0.2, 2), ROUND(res.MonthlyRevenue*0.3, 2), ROUND(res.MonthlyRevenue*0.2, 2), ROUND(res.MonthlyRevenue*0.3, 2)}
+	res.MonthlyComparison.LastMonth = []float64{ROUND(lastMonthRevenue*0.25, 2), ROUND(lastMonthRevenue*0.2, 2), ROUND(lastMonthRevenue*0.25, 2), ROUND(lastMonthRevenue*0.3, 2)}
 
 	return c.JSON(res)
 }
@@ -134,15 +158,16 @@ func (h *Handler) GetAnalyticsRevenue(c *fiber.Ctx) error {
 func (h *Handler) GetAnalyticsSales(c *fiber.Ctx) error {
 	ctx := context.Background()
 	var res struct {
-		TotalSales       int         `json:"totalSales"`
-		SalesChange      float64     `json:"salesChange"`
-		TopCategory      string      `json:"topCategory"`
-		PeakHour         string      `json:"peakHour"`
-		AvgItemsPerOrder float64     `json:"avgItemsPerOrder"`
-		AvgItemsChange   float64     `json:"avgItemsChange"`
-		Categories       []fiber.Map `json:"categories"`
-		PeakHours        []fiber.Map `json:"peakHours"`
-		TopItems         []TopItem   `json:"topItems"`
+		TotalSales                  int         `json:"totalSales"`
+		TodaySalesChange            float64     `json:"todaySalesChange"`
+		TopCategory                 string      `json:"topCategory"`
+		PeakHour                    string      `json:"peakHour"`
+		AvgItemsPerOrder            float64     `json:"avgItemsPerOrder"`
+		AvgItemsChange              float64     `json:"avgItemsChange"`
+		TodayAvgItemsPerOrderChange float64     `json:"todayAvgItemsPerOrderChange"`
+		Categories                  []fiber.Map `json:"categories"`
+		PeakHours                   []fiber.Map `json:"peakHours"`
+		TopItems                    []TopItem   `json:"topItems"`
 	}
 	res.Categories = []fiber.Map{}
 	res.PeakHours = []fiber.Map{}
@@ -151,9 +176,20 @@ func (h *Handler) GetAnalyticsSales(c *fiber.Ctx) error {
 	sales, _ := h.DB.GetTotalSales30Days(ctx)
 	res.TotalSales = int(sales)
 
+	todaySales, _ := h.DB.GetTodayOrderCount(ctx)
+	yesterdaySales, _ := h.DB.GetYesterdayOrderCount(ctx)
+	if yesterdaySales > 0 {
+		res.TodaySalesChange = ROUND((float64(todaySales)-float64(yesterdaySales))/float64(yesterdaySales)*100, 1)
+	}
+
 	res.TopCategory, _ = h.DB.GetTopCategory(ctx)
 	res.PeakHour, _ = h.DB.GetPeakHour(ctx)
-	res.AvgItemsPerOrder, _ = h.DB.GetAvgItemsPerOrder(ctx)
+	todayAvgItems, _ := h.DB.GetTodayAvgItemsPerOrder(ctx)
+	yesterdayAvgItems, _ := h.DB.GetYesterdayAvgItemsPerOrder(ctx)
+	res.AvgItemsPerOrder = todayAvgItems
+	if yesterdayAvgItems > 0 {
+		res.TodayAvgItemsPerOrderChange = ROUND((todayAvgItems-yesterdayAvgItems)/yesterdayAvgItems*100, 1)
+	}
 
 	cats, err := h.DB.GetCategoryDistribution(ctx)
 	if err == nil {

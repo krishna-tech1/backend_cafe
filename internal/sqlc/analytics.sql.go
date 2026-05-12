@@ -116,6 +116,29 @@ func (q *Queries) GetLowStockItems(ctx context.Context) ([]GetLowStockItemsRow, 
 	return items, nil
 }
 
+const getMonthlyRevenueTotals = `-- name: GetMonthlyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '29 days'), 0)::FLOAT as current_month,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '59 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '29 days'
+    ), 0)::FLOAT as previous_month
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id
+`
+
+type GetMonthlyRevenueTotalsRow struct {
+	CurrentMonth  float64 `json:"current_month"`
+	PreviousMonth float64 `json:"previous_month"`
+}
+
+func (q *Queries) GetMonthlyRevenueTotals(ctx context.Context) (GetMonthlyRevenueTotalsRow, error) {
+	row := q.db.QueryRow(ctx, getMonthlyRevenueTotals)
+	var i GetMonthlyRevenueTotalsRow
+	err := row.Scan(&i.CurrentMonth, &i.PreviousMonth)
+	return i, err
+}
+
 const getPeakHour = `-- name: GetPeakHour :one
 SELECT COALESCE(TO_CHAR(ordered_at, 'HH24:00'), '19:00')::TEXT
 FROM orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1
@@ -124,6 +147,19 @@ FROM orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1
 func (q *Queries) GetPeakHour(ctx context.Context) (string, error) {
 	row := q.db.QueryRow(ctx, getPeakHour)
 	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const getTodayAvgItemsPerOrder = `-- name: GetTodayAvgItemsPerOrder :one
+SELECT ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::FLOAT
+FROM orders
+WHERE ordered_at >= CURRENT_DATE
+`
+
+func (q *Queries) GetTodayAvgItemsPerOrder(ctx context.Context) (float64, error) {
+	row := q.db.QueryRow(ctx, getTodayAvgItemsPerOrder)
+	var column_1 float64
 	err := row.Scan(&column_1)
 	return column_1, err
 }
@@ -257,6 +293,66 @@ func (q *Queries) GetWeeklyRevenue(ctx context.Context) ([]GetWeeklyRevenueRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const getWeeklyRevenueTotals = `-- name: GetWeeklyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '6 days'), 0)::FLOAT as current_week,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '13 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '6 days'
+    ), 0)::FLOAT as previous_week
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id
+`
+
+type GetWeeklyRevenueTotalsRow struct {
+	CurrentWeek  float64 `json:"current_week"`
+	PreviousWeek float64 `json:"previous_week"`
+}
+
+func (q *Queries) GetWeeklyRevenueTotals(ctx context.Context) (GetWeeklyRevenueTotalsRow, error) {
+	row := q.db.QueryRow(ctx, getWeeklyRevenueTotals)
+	var i GetWeeklyRevenueTotalsRow
+	err := row.Scan(&i.CurrentWeek, &i.PreviousWeek)
+	return i, err
+}
+
+const getYearlyRevenueTotals = `-- name: GetYearlyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '364 days'), 0)::FLOAT as current_year,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '729 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '364 days'
+    ), 0)::FLOAT as previous_year
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id
+`
+
+type GetYearlyRevenueTotalsRow struct {
+	CurrentYear  float64 `json:"current_year"`
+	PreviousYear float64 `json:"previous_year"`
+}
+
+func (q *Queries) GetYearlyRevenueTotals(ctx context.Context) (GetYearlyRevenueTotalsRow, error) {
+	row := q.db.QueryRow(ctx, getYearlyRevenueTotals)
+	var i GetYearlyRevenueTotalsRow
+	err := row.Scan(&i.CurrentYear, &i.PreviousYear)
+	return i, err
+}
+
+const getYesterdayAvgItemsPerOrder = `-- name: GetYesterdayAvgItemsPerOrder :one
+SELECT ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::FLOAT
+FROM orders
+WHERE ordered_at >= CURRENT_DATE - INTERVAL '1 day'
+    AND ordered_at < CURRENT_DATE
+`
+
+func (q *Queries) GetYesterdayAvgItemsPerOrder(ctx context.Context) (float64, error) {
+	row := q.db.QueryRow(ctx, getYesterdayAvgItemsPerOrder)
+	var column_1 float64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const getYesterdayOrderCount = `-- name: GetYesterdayOrderCount :one
