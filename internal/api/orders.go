@@ -20,6 +20,7 @@ type orderRequest struct {
 
 type orderView struct {
 	ID          int64  `json:"id"`
+	MenuItemID  int64  `json:"menu_item_id"` // Added this
 	MenuItem    string `json:"menu_item"`
 	Quantity    int32  `json:"quantity"`
 	TableNumber int32  `json:"table_number"`
@@ -89,6 +90,7 @@ func (h *Handler) ListOrders(c *fiber.Ctx) error {
 	for _, order := range orders {
 		views = append(views, orderView{
 			ID:          order.ID,
+			MenuItemID:  order.MenuItemID, // Map this
 			MenuItem:    menuNames[order.MenuItemID],
 			Quantity:    order.Quantity,
 			TableNumber: tableNumbers[order.TableID],
@@ -100,6 +102,7 @@ func (h *Handler) ListOrders(c *fiber.Ctx) error {
 
 	return c.Status(fiber.StatusOK).JSON(views)
 }
+
 
 func (h *Handler) GetOrder(c *fiber.Ctx) error {
 	id, err := parseID(c)
