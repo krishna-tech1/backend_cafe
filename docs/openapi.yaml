@@ -443,6 +443,157 @@ components:
           format: int64
         quantity:
           type: number
+    TopItem:
+      type: object
+      properties:
+        name:
+          type: string
+        unitsSold:
+          type: integer
+          format: int32
+        revenue:
+          type: number
+        rank:
+          type: integer
+          format: int32
+    AnalyticsOverviewResponse:
+      type: object
+      properties:
+        todayRevenue:
+          type: number
+        revenueChange:
+          type: number
+        ordersToday:
+          type: integer
+          format: int32
+        ordersChange:
+          type: number
+        avgItemsPerOrder:
+          type: number
+        avgItemsPerOrderChange:
+          type: number
+        weeklyRevenue:
+          type: array
+          items:
+            type: number
+        weeklyLabels:
+          type: array
+          items:
+            type: string
+        topItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopItem'
+    AnalyticsRevenueResponse:
+      type: object
+      properties:
+        todayRevenue:
+          type: number
+        todayChange:
+          type: number
+        weeklyRevenue:
+          type: number
+        weeklyChange:
+          type: number
+        monthlyRevenue:
+          type: number
+        monthlyChange:
+          type: number
+        yoyGrowth:
+          type: number
+        daily:
+          type: array
+          items:
+            type: number
+        dailyLabels:
+          type: array
+          items:
+            type: string
+        monthlyComparison:
+          type: object
+          properties:
+            thisMonth:
+              type: array
+              items:
+                type: number
+            lastMonth:
+              type: array
+              items:
+                type: number
+    SalesCategory:
+      type: object
+      properties:
+        name:
+          type: string
+        percentage:
+          type: integer
+          format: int32
+        color:
+          type: string
+    AnalyticsSalesResponse:
+      type: object
+      properties:
+        totalSales:
+          type: integer
+          format: int32
+        todaySalesChange:
+          type: number
+        topCategory:
+          type: string
+        peakHour:
+          type: string
+        avgItemsPerOrder:
+          type: number
+        todayAvgItemsPerOrderChange:
+          type: number
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesCategory'
+        topItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopItem'
+    LowStockItem:
+      type: object
+      properties:
+        name:
+          type: string
+        current:
+          type: number
+        unit:
+          type: string
+        threshold:
+          type: number
+        severity:
+          type: string
+    AnalyticsInventoryResponse:
+      type: object
+      properties:
+        totalItems:
+          type: integer
+          format: int32
+        criticalItems:
+          type: integer
+          format: int32
+        lowStockItems:
+          type: integer
+          format: int32
+        inventoryValue:
+          type: number
+        healthChange:
+          type: integer
+          format: int32
+        stockoutsThisWeek:
+          type: integer
+          format: int32
+        inventoryHealth:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStockItem'
 paths:
   /login:
     get:
@@ -949,6 +1100,54 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Alert'
+  /analytics/overview:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get analytics overview
+      responses:
+        '200':
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsOverviewResponse'
+  /analytics/revenue:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get analytics revenue
+      responses:
+        '200':
+          description: Revenue analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsRevenueResponse'
+  /analytics/sales:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get analytics sales
+      responses:
+        '200':
+          description: Sales analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSalesResponse'
+  /analytics/inventory:
+    get:
+      security:
+        - sessionCookie: []
+      summary: Get analytics inventory
+      responses:
+        '200':
+          description: Inventory analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsInventoryResponse'
   /bills:
     get:
       security:

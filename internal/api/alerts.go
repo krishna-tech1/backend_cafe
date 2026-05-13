@@ -37,7 +37,7 @@ func (h *Handler) ListAlerts(c *fiber.Ctx) error {
 				"id":          fmt.Sprintf("bill-%d", bill.ID),
 				"type":        "overdue",
 				"title":       "Payment Overdue",
-				"description": fmt.Sprintf("Invoice from %s (€%.2f) was due on %s", bill.Name, bill.Amount, dueDate),
+				"description": fmt.Sprintf("Invoice from %s (₹%.2f) was due on %s", bill.Name, bill.Amount, dueDate),
 				"severity":    "warning",
 				"read":        false,
 				"timestamp":   time.Now(),

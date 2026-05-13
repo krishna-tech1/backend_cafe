@@ -36,6 +36,36 @@ LEFT JOIN menu_items m ON o.menu_item_id = m.id
 GROUP BY d
 ORDER BY d;
 
+-- name: GetWeeklyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '6 days'), 0)::FLOAT as current_week,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '13 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '6 days'
+    ), 0)::FLOAT as previous_week
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id;
+
+-- name: GetMonthlyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '29 days'), 0)::FLOAT as current_month,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '59 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '29 days'
+    ), 0)::FLOAT as previous_month
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id;
+
+-- name: GetYearlyRevenueTotals :one
+SELECT
+    COALESCE(SUM(m.price * o.quantity) FILTER (WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '364 days'), 0)::FLOAT as current_year,
+    COALESCE(SUM(m.price * o.quantity) FILTER (
+        WHERE o.ordered_at >= CURRENT_DATE - INTERVAL '729 days'
+          AND o.ordered_at < CURRENT_DATE - INTERVAL '364 days'
+    ), 0)::FLOAT as previous_year
+FROM orders o
+JOIN menu_items m ON o.menu_item_id = m.id;
+
 -- name: GetTopItems :many
 SELECT 
     m.name, 
@@ -62,6 +92,17 @@ FROM orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1;
 
 -- name: GetAvgItemsPerOrder :one
 SELECT ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::FLOAT FROM orders;
+
+-- name: GetTodayAvgItemsPerOrder :one
+SELECT ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::FLOAT
+FROM orders
+WHERE ordered_at >= CURRENT_DATE;
+
+-- name: GetYesterdayAvgItemsPerOrder :one
+SELECT ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::FLOAT
+FROM orders
+WHERE ordered_at >= CURRENT_DATE - INTERVAL '1 day'
+    AND ordered_at < CURRENT_DATE;
 
 -- name: GetCategoryDistribution :many
 SELECT COALESCE(category, 'Others')::TEXT as name, (COUNT(*) * 100.0 / NULLIF((SELECT COUNT(*) FROM orders), 0))::INT as percentage
